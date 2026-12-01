@@ -4,7 +4,9 @@
 # constrained cluster (mirrored registry only, no default StorageClass) relies on:
 #   - global.imageRegistry is applied to every rendered image reference,
 #   - the helm test pod image follows test.image.*,
-#   - the dynamic plugins volume honours the StorageClass settings.
+#   - the dynamic plugins volume honours the StorageClass settings,
+#   - user catalog references replace bundled plugin defaults instead of
+#     producing two entries for one plugin, which the installer rejects.
 #
 # Usage: hack/assert-rendered-values.sh [chart-dir]   (default: charts/rhdh)
 # Requires helm and yq (mikefarah v4); run `helm dependency build <chart-dir>` first.
@@ -76,6 +78,22 @@ plugins_root_volume() {
   yq -N 'select(.kind == "Deployment") | .spec.template.spec.volumes[] | select(.name == "dynamic-plugins-root")'
 }
 
+# Prints the rendered dynamic-plugins.yaml content as parsed YAML.
+plugins_config() {
+  yq -N 'select(.kind == "ConfigMap" and (.metadata.name | test("-dynamic-plugins$")))
+    | .data["dynamic-plugins.yaml"] | from_yaml'
+}
+
+# Prints the catalog plugin name for each plugin entry, so duplicates are visible
+# regardless of whether the entry uses ref:// or oci://...:{{inherit}}.
+plugin_names() {
+  yq -N '.plugins[].package
+    | sub("^ref://"; "")
+    | split("!")[0]
+    | split("/")[-1]
+    | split(":")[0]'
+}
+
 echo "==> global.imageRegistry=${MIRROR} applies to every rendered image"
 assert_images_mirrored "default values"
 for ci_values in "${CHART}"/ci/*-values.yaml; do
@@ -143,6 +161,43 @@ claims=$(yq ea -N '[select(.kind == "PersistentVolumeClaim"),
   (.. | select(tag == "!!map" and has("volumeClaimTemplate")))]
   | length' <<<"${out}")
 assert_equals "type=emptyDir: no PVC or ephemeral claim rendered" "0" "${claims}"
+
+echo "==> dynamic plugins: user catalog references replace bundled defaults"
+# A ref:// default and an oci://...:{{inherit}} override name the same plugin.
+# Keeping both makes install-dynamic-plugins reject the duplicate and RHDH never
+# starts. The user entry must win and keep its package form.
+plugin_values=$(mktemp)
+trap 'rm -f "${plugin_values}"' EXIT
+cat >"${plugin_values}" <<'EOF'
+dynamicPlugins:
+  includes: []
+  plugins:
+    - package: 'oci://quay.io/rhdh/red-hat-developer-hub-backstage-plugin-intelligent-assistant:{{ "{{inherit}}" }}'
+      enabled: true
+    - package: 'ref://red-hat-developer-hub-backstage-plugin-orchestrator'
+      enabled: true
+intelligentAssistant:
+  plugins:
+    - package: 'ref://red-hat-developer-hub-backstage-plugin-intelligent-assistant'
+      enabled: true
+    - package: 'ref://red-hat-developer-hub-backstage-plugin-intelligent-assistant-backend'
+      enabled: true
+orchestrator:
+  enabled: true
+  plugins:
+    - package: 'ref://red-hat-developer-hub-backstage-plugin-orchestrator'
+      enabled: true
+    - package: 'ref://red-hat-developer-hub-backstage-plugin-orchestrator-backend'
+      enabled: true
+EOF
+out=$(render --values "${plugin_values}")
+duplicates=$(plugins_config <<<"${out}" | plugin_names | sort | uniq -d)
+assert_equals "user overrides: no plugin appears twice" "" "${duplicates}"
+count=$(plugins_config <<<"${out}" | yq -N '.plugins | length')
+assert_equals "user overrides: 4 entries (2 user + 2 untouched defaults)" "4" "${count}"
+assert_equals "user overrides: oci:// form is preserved" \
+  'oci://quay.io/rhdh/red-hat-developer-hub-backstage-plugin-intelligent-assistant:{{inherit}}' \
+  "$(plugins_config <<<"${out}" | yq -N '.plugins[0].package')"
 
 echo
 if ((failures > 0)); then

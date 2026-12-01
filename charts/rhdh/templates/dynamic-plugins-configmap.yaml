@@ -12,20 +12,40 @@ data:
   dynamic-plugins.yaml: |
     {{- $intelligentAssistant := include "rhdh.intelligentAssistant" . | fromYaml }}
     {{- $dynamic := dict "includes" .Values.dynamicPlugins.includes }}
+    {{- $userPlugins := .Values.dynamicPlugins.plugins | default (list) }}
     {{- $plugins := list }}
 
-    {{- range .Values.dynamicPlugins.plugins }}
+    {{- /* A user catalog reference replaces the bundled default for the same
+           plugin instead of adding a second entry. Both forms name the same
+           plugin, and install-dynamic-plugins rejects two entries for one OCI
+           plugin at the same level, which would stop RHDH from starting. */ -}}
+    {{- $seen := dict }}
+    {{- range $userPlugins }}
+      {{- $name := include "rhdh.catalogReferenceName" .package }}
+      {{- if $name }}
+        {{- $_ := set $seen $name true }}
+      {{- end }}
       {{- $plugins = append $plugins . }}
     {{- end }}
 
+    {{- $defaults := list }}
     {{- if .Values.orchestrator.enabled }}
       {{- range .Values.orchestrator.plugins }}
-        {{- $plugins = append $plugins . }}
+        {{- $defaults = append $defaults . }}
+      {{- end }}
+    {{- end }}
+    {{- if $intelligentAssistant.enabled }}
+      {{- range $intelligentAssistant.plugins }}
+        {{- $defaults = append $defaults . }}
       {{- end }}
     {{- end }}
 
-    {{- if $intelligentAssistant.enabled }}
-      {{- range $intelligentAssistant.plugins }}
+    {{- range $defaults }}
+      {{- $name := include "rhdh.catalogReferenceName" .package }}
+      {{- if not (and $name (hasKey $seen $name)) }}
+        {{- if $name }}
+          {{- $_ := set $seen $name true }}
+        {{- end }}
         {{- $plugins = append $plugins . }}
       {{- end }}
     {{- end }}

@@ -219,6 +219,39 @@ Return resolved Intelligent Assistant values from .Values.intelligentAssistant w
 {{- end -}}
 
 {{/*
+Return the catalog plugin name a dynamic plugin package refers to, or "" when the
+package is not a catalog reference.
+
+Both supported catalog reference forms name the same plugin:
+  - ref://plugin-name
+  - oci://registry/plugin-name:{{inherit}} (optionally !plugin-path)
+
+This mirrors the operator merge key, so a bundled default and a user override for
+the same plugin collapse into one entry.
+*/}}
+{{- define "rhdh.catalogReferenceName" -}}
+{{- $package := toString (. | default "") -}}
+{{- if hasPrefix "ref://" $package -}}
+  {{- $name := trimPrefix "ref://" $package -}}
+  {{- if contains "!" $name -}}
+    {{- $name = first (splitList "!" $name) -}}
+  {{- end -}}
+  {{- $name -}}
+{{- else if contains "{{inherit}}" $package -}}
+  {{- $reference := $package -}}
+  {{- if contains "!" $reference -}}
+    {{- $reference = first (splitList "!" $reference) -}}
+  {{- end -}}
+  {{- $reference = replace "{{inherit}}" "" $reference -}}
+  {{- $imageName := last (splitList "/" $reference) -}}
+  {{- if contains ":" $imageName -}}
+    {{- $imageName = first (splitList ":" $imageName) -}}
+  {{- end -}}
+  {{- $imageName -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
 Return the bundled filename for an Intelligent Assistant config key.
 */}}
 {{- define "rhdh.intelligentAssistant.configFile" -}}

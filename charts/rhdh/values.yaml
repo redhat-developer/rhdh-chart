@@ -120,7 +120,7 @@ dynamicPlugins:
   # Relative paths are resolved from the working directory of the initContainer (`/opt/app-root/src`).
   includes:
     - "dynamic-plugins.default.yaml"
-  # -- List of dynamic plugins. Every item defines the plugin `package` as a NPM package spec or OCI reference.
+  # -- List of dynamic plugins. Every item defines the plugin `package` as a NPM package spec or OCI reference. A catalog reference (`ref://name` or `oci://...:{{inherit}}`) replaces a bundled default for the same plugin instead of being added alongside it.
   plugins: []
   # -- Maximum uncompressed size (in bytes) of a single dynamic plugin entry.
   maxEntrySize: 40000000
