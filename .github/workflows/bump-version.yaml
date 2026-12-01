@@ -120,7 +120,7 @@ jobs:
 
       - name: Setup Gitsign
         if: steps.command.outputs.command-name == 'bump'
-        uses: chainguard-dev/actions/setup-gitsign@c66754a60e304cf975e46082140547262fbe76f4 # main
+        uses: chainguard-dev/actions/setup-gitsign@044fec542c1ed60b42edcb2983cd999ebb3fd3b5 # main
 
       - name: Commit pre-commit changes
         if: steps.command.outputs.command-name == 'bump'
