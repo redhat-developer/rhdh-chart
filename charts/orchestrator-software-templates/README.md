@@ -8,7 +8,7 @@ This Helm chart deploys the Orchestrator Software Templates for Red Hat Develope
 
 ## Maintainers
 
-| Name | Email | Url |
+| Name | Email | URL |
 | ---- | ------ | --- |
 | Red Hat Developer Hub Team |  | <https://github.com/redhat-developer/rhdh-chart> |
 

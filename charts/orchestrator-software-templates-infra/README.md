@@ -8,7 +8,7 @@ A Helm chart to install Openshift GitOps and Openshift Pipelines, which are requ
 
 ## Maintainers
 
-| Name | Email | Url |
+| Name | Email | URL |
 | ---- | ------ | --- |
 | Red Hat Developer Hub Team |  | <https://github.com/redhat-developer/rhdh-chart> |
 
@@ -144,4 +144,3 @@ The command removes all the Kubernetes components associated with the chart and 
 | test.image.registry | Test infra-test Tekton Task pod image registry | string | `"bitnami"` |
 | test.image.repository | Test infra-test Tekton Task pod image repository. | string | `"kubectl"` |
 | test.image.tag | Test infra-test Tekton Task pod image tag. | string | `"latest"` |
-
