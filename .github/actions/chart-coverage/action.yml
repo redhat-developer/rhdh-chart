@@ -35,9 +35,9 @@ runs:
 
     - name: Set up Helm
       if: steps.check.outputs.exists == 'true'
-      uses: azure/setup-helm@9bc31f4ebc9c6b171d7bfbaa5d006ae7abdb4310 # v5.0.1
+      uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
       with:
-        version: v4.3.1
+        version: v4.3.2
 
     - name: Run coverage
       if: steps.check.outputs.exists == 'true'
@@ -68,7 +68,7 @@ runs:
 
     - name: Upload coverage to Codecov
       if: steps.check.outputs.exists == 'true'
-      uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7
+      uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
       with:
         token: ${{ inputs.codecov_token }}
         files: coverage-out/coverage-${{ inputs.chart }}.xml
