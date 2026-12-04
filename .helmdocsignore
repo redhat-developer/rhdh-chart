@@ -1,2 +1,4 @@
 charts/backstage/vendor
 
+# The deprecated backstage chart is frozen: its README is never regenerated.
+charts/backstage
