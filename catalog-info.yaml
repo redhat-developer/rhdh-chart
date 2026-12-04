@@ -1,0 +1,99 @@
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: rhdh-chart
+  title: RHDH Helm chart
+  description: Installs and configures RHDH with Helm on Kubernetes or OpenShift.
+  annotations:
+    github.com/project-slug: redhat-developer/rhdh-chart
+    backstage.io/source-location: url:https://github.com/redhat-developer/rhdh-chart/tree/main/charts/rhdh/
+  links:
+    - url: https://github.com/redhat-developer/rhdh-chart/tree/main/charts/rhdh
+      title: Chart source and configuration
+      icon: github
+spec:
+  type: helm-chart
+  lifecycle: production
+  owner: group:default/rhdh-installs-team
+  system: rhdh
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: rhdh-must-gather-chart
+  title: RHDH Must-Gather Helm chart
+  description: Runs the RHDH Must-Gather diagnostic tool on Kubernetes or OpenShift.
+  annotations:
+    github.com/project-slug: redhat-developer/rhdh-chart
+    backstage.io/source-location: url:https://github.com/redhat-developer/rhdh-chart/tree/main/charts/must-gather/
+  links:
+    - url: https://github.com/redhat-developer/rhdh-chart/tree/main/charts/must-gather
+      title: Chart source and configuration
+      icon: github
+spec:
+  type: helm-chart
+  lifecycle: production
+  owner: group:default/rhdh-installs-team
+  system: rhdh
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: rhdh-orchestrator-infra-chart
+  title: RHDH Orchestrator Infrastructure Helm chart
+  description: Installs the OpenShift Serverless and OpenShift Serverless Logic infrastructure required by RHDH Orchestrator.
+  annotations:
+    github.com/project-slug: redhat-developer/rhdh-chart
+    backstage.io/source-location: url:https://github.com/redhat-developer/rhdh-chart/tree/main/charts/orchestrator-infra/
+  links:
+    - url: https://github.com/redhat-developer/rhdh-chart/tree/main/charts/orchestrator-infra
+      title: Chart source and configuration
+      icon: github
+spec:
+  type: helm-chart
+  lifecycle: production
+  owner: group:default/rhdh-installs-team
+  system: rhdh
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: rhdh-orchestrator-software-templates-chart
+  title: RHDH Orchestrator Software Templates Helm chart
+  description: Deploys demo RHDH Orchestrator software templates and their GitOps configuration.
+  annotations:
+    github.com/project-slug: redhat-developer/rhdh-chart
+    backstage.io/source-location: url:https://github.com/redhat-developer/rhdh-chart/tree/main/charts/orchestrator-software-templates/
+  links:
+    - url: https://github.com/redhat-developer/rhdh-chart/tree/main/charts/orchestrator-software-templates
+      title: Chart source and configuration
+      icon: github
+  tags:
+    - demo
+spec:
+  type: helm-chart
+  lifecycle: experimental
+  owner: group:default/rhdh-installs-team
+  system: rhdh
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: rhdh-orchestrator-software-templates-infra-chart
+  title: RHDH Orchestrator Software Templates Infrastructure Helm chart
+  description: Installs OpenShift GitOps and OpenShift Pipelines for the RHDH Orchestrator software templates demo.
+  annotations:
+    github.com/project-slug: redhat-developer/rhdh-chart
+    backstage.io/source-location: url:https://github.com/redhat-developer/rhdh-chart/tree/main/charts/orchestrator-software-templates-infra/
+  links:
+    - url: https://github.com/redhat-developer/rhdh-chart/tree/main/charts/orchestrator-software-templates-infra
+      title: Chart source and configuration
+      icon: github
+  tags:
+    - demo
+spec:
+  type: helm-chart
+  lifecycle: experimental
+  owner: group:default/rhdh-installs-team
+  system: rhdh
