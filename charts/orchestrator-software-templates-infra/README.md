@@ -1,14 +1,14 @@
 
 # Orchestrator Software Templates Infra Chart for OpenShift (Community Version)
 
-![Version: 0.4.0](https://img.shields.io/badge/Version-0.4.0-informational?style=flat-square)
+![Version: 0.4.1](https://img.shields.io/badge/Version-0.4.1-informational?style=flat-square)
 ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square)
 
 A Helm chart to install Openshift GitOps and Openshift Pipelines, which are required operators for installing the Orchestrator Software Templates to be available on RHDH.
 
 ## Maintainers
 
-| Name | Email | Url |
+| Name | Email | URL |
 | ---- | ------ | --- |
 | Red Hat Developer Hub Team |  | <https://github.com/redhat-developer/rhdh-chart> |
 
@@ -25,7 +25,7 @@ Kubernetes: `>= 1.25.0-0`
 ```console
 helm repo add redhat-developer https://redhat-developer.github.io/rhdh-chart
 
-helm install my-orchestrator-software-templates-infra redhat-developer/orchestrator-software-templates-infra --version 0.4.0
+helm install my-orchestrator-software-templates-infra redhat-developer/orchestrator-software-templates-infra --version 0.4.1
 ```
 
 > **Tip**: List all releases using `helm list`
@@ -144,4 +144,3 @@ The command removes all the Kubernetes components associated with the chart and 
 | test.image.registry | Test infra-test Tekton Task pod image registry | string | `"bitnami"` |
 | test.image.repository | Test infra-test Tekton Task pod image repository. | string | `"kubectl"` |
 | test.image.tag | Test infra-test Tekton Task pod image tag. | string | `"latest"` |
-
