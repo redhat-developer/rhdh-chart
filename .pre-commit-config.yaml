@@ -1,9 +1,16 @@
 repos:
   - repo: https://github.com/norwoodj/helm-docs
-    rev: v1.2.0
+    rev: v1.15.1
     hooks:
-      - id: helm-docs
+      # `helm-docs-built` (language: golang) makes pre-commit build the helm-docs
+      # binary itself at the rev pinned above, so no separate installation is
+      # needed and the generated README output cannot drift with `@latest`.
+      # Go is required on PATH.
+      - id: helm-docs-built
         files: (README\.md(\.gotmpl)?|(Chart|requirements|values)\.ya?ml)$
+        # The deprecated backstage chart is frozen: never regenerate its
+        # README or release it again (also excluded via .helmdocsignore)
+        exclude: ^charts/backstage/
         args:
           # Make the tool search for charts only under the ``charts` directory
           - --chart-search-root=charts
