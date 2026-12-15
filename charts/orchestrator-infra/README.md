@@ -8,7 +8,7 @@ Helm chart to deploy the Orchestrator solution's required infrastructure suite o
 
 ## Maintainers
 
-| Name | Email | Url |
+| Name | Email | URL |
 | ---- | ------ | --- |
 | Red Hat Developer Hub Team |  | <https://github.com/redhat-developer/rhdh-chart> |
 
