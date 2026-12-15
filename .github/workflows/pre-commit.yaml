@@ -42,9 +42,6 @@ jobs:
         with:
           version: v4.3.2
 
-      - name: Setup helm-docs
-        run: go install github.com/norwoodj/helm-docs/cmd/helm-docs@latest
-
       - name: Run pre-commit
         id: precommit
         uses: pre-commit/action@2c7b3805fd2a0fd8c1884dcaebf91fc102a13ecd # v3.0.1

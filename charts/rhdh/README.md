@@ -19,7 +19,7 @@ For the **Generally Available** version of this chart, see:
 
 ## Maintainers
 
-| Name | Email | Url |
+| Name | Email | URL |
 | ---- | ------ | --- |
 | Red Hat |  | <https://redhat.com> |
 
