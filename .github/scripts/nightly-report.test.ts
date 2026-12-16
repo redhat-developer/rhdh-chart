@@ -55,6 +55,28 @@ describe('buildWorkflowBlocks', () => {
     assert.match(section.text!.text, /🔴🟢/);
     assert.equal(blocks.some((b) => b.type === 'context'), true);
   });
+
+  it('escapes Slack mrkdwn in workflow names', () => {
+    const blocks = buildWorkflowBlocks({
+      name: 'Nightly <http://evil|x> & <@U123>',
+      since: '2026-12-01',
+      streak: '1',
+      runUrl: 'https://example/run',
+      runNo: '1',
+      runDate: '2026-12-03 00:00 UTC',
+      jira: '',
+      runsJobs: [
+        [{ name: 'leg-a', html_url: 'https://example/job/a', conclusion: 'failure' }],
+      ],
+    });
+    const text = blocks[0]!.text!.text;
+    assert.match(
+      text,
+      /\*Nightly &lt;http:\/\/evil\|x&gt; &amp; &lt;@U123&gt;\*/,
+    );
+    assert.doesNotMatch(text, /<http:\/\/evil\|x>/);
+    assert.doesNotMatch(text, /<@U123>/);
+  });
 });
 
 describe('buildDigestPayload', () => {

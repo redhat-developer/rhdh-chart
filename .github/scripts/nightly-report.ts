@@ -72,31 +72,43 @@ function loadConfig(path: string): ReportConfig {
 
 /**
  * Absolute path to the gh CLI. Avoids PATH lookup (Sonar typescript:S4036).
+ * Resolved lazily so importing this module (tests) does not require gh.
  * Override with GH_PATH for non-standard installs.
  */
 function resolveGh(): string {
   const override = process.env.GH_PATH;
   if (override) {
     if (existsSync(override)) return override;
-    console.error(`Error: GH_PATH is set but not found: ${override}`);
-    process.exit(1);
+    throw new Error(`GH_PATH is set but not found: ${override}`);
   }
-  for (const candidate of ['/usr/bin/gh', '/usr/local/bin/gh']) {
+  for (const candidate of [
+    '/usr/bin/gh',
+    '/usr/local/bin/gh',
+    '/opt/homebrew/bin/gh',
+  ]) {
     if (existsSync(candidate)) return candidate;
   }
-  console.error(
-    'Error: gh CLI not found at /usr/bin/gh or /usr/local/bin/gh; set GH_PATH to its absolute path',
+  throw new Error(
+    'gh CLI not found at /usr/bin/gh, /usr/local/bin/gh, or /opt/homebrew/bin/gh; set GH_PATH to its absolute path',
   );
-  process.exit(1);
 }
 
-const GH = resolveGh();
+let ghBin: string | undefined;
+
+function gh(): string {
+  try {
+    return (ghBin ??= resolveGh());
+  } catch (err) {
+    console.error(`Error: ${err instanceof Error ? err.message : err}`);
+    process.exit(1);
+  }
+}
 
 /** Run `gh api …` and return parsed JSON. Exits on failure (like set -e). */
 function ghApi<T>(args: string[], jq?: string): T {
   const cmd = ['api', ...args];
   if (jq) cmd.push('--jq', jq);
-  const r = spawnSync(GH, cmd, {
+  const r = spawnSync(gh(), cmd, {
     encoding: 'utf8',
     env: process.env,
     maxBuffer: 32 * 1024 * 1024,
@@ -112,7 +124,7 @@ function ghApi<T>(args: string[], jq?: string): T {
 
 /** Paginated list: gh --paginate with a jq that emits one JSON value per line. */
 function ghApiLines<T>(path: string, jq: string): T[] {
-  const r = spawnSync(GH, ['api', '--paginate', path, '--jq', jq], {
+  const r = spawnSync(gh(), ['api', '--paginate', path, '--jq', jq], {
     encoding: 'utf8',
     env: process.env,
     maxBuffer: 32 * 1024 * 1024,
@@ -221,7 +233,7 @@ export function buildWorkflowBlocks(opts: {
       text: {
         type: 'mrkdwn',
         text:
-          `*${opts.name}* — failing since *${opts.since}* (*${opts.streak}* runs), ` +
+          `*${escMrkdwn(opts.name)}* — failing since *${opts.since}* (*${opts.streak}* runs), ` +
           `latest <${opts.runUrl}|#${opts.runNo}> ${opts.runDate}\n` +
           legs.join('\n'),
       },
@@ -293,6 +305,7 @@ export function buildDigestPayload(
 }
 
 async function postToSlack(webhook: string, payload: unknown): Promise<void> {
+  let lastDetail = '';
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
       const res = await fetch(webhook, {
@@ -301,11 +314,15 @@ async function postToSlack(webhook: string, payload: unknown): Promise<void> {
         body: JSON.stringify(payload),
       });
       if (res.ok) return;
-    } catch {
-      // retry
+      const body = (await res.text()).slice(0, 500);
+      lastDetail = `HTTP ${res.status}${body ? `: ${body}` : ''}`;
+    } catch (err) {
+      lastDetail = err instanceof Error ? err.message : String(err);
     }
     if (attempt === 3) {
-      console.error('Error: Failed to post to Slack after 3 attempts');
+      console.error(
+        `Error: Failed to post to Slack after 3 attempts (${lastDetail})`,
+      );
       process.exit(1);
     }
     await new Promise((r) => setTimeout(r, attempt * 5000));
@@ -336,8 +353,13 @@ async function main(): Promise<void> {
 
   for (const wf of workflows) {
     const wffile = basename(wf.path);
-    if (ignore.has(wffile)) {
-      console.log(`Skipping ${wffile} (listed in ignoreWorkflows)`);
+    // Never report on this reporter itself (also listed in ignoreWorkflows).
+    if (wffile === 'nightly-report.yaml' || ignore.has(wffile)) {
+      console.log(
+        wffile === 'nightly-report.yaml'
+          ? `Skipping ${wffile} (report workflow)`
+          : `Skipping ${wffile} (listed in ignoreWorkflows)`,
+      );
       continue;
     }
 
