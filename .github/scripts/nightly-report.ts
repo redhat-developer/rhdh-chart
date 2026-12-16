@@ -305,7 +305,8 @@ export function buildDigestPayload(
 }
 
 async function postToSlack(webhook: string, payload: unknown): Promise<void> {
-  let lastDetail = '';
+  // Intentionally do not log response bodies / exception text: Sonar
+  // tssecurity:S5145 (log injection). Status alone is enough for retries.
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
       const res = await fetch(webhook, {
@@ -314,15 +315,11 @@ async function postToSlack(webhook: string, payload: unknown): Promise<void> {
         body: JSON.stringify(payload),
       });
       if (res.ok) return;
-      const body = (await res.text()).slice(0, 500);
-      lastDetail = `HTTP ${res.status}${body ? `: ${body}` : ''}`;
-    } catch (err) {
-      lastDetail = err instanceof Error ? err.message : String(err);
+    } catch {
+      // retry
     }
     if (attempt === 3) {
-      console.error(
-        `Error: Failed to post to Slack after 3 attempts (${lastDetail})`,
-      );
+      console.error('Error: Failed to post to Slack after 3 attempts');
       process.exit(1);
     }
     await new Promise((r) => setTimeout(r, attempt * 5000));
