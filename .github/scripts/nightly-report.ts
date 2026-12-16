@@ -70,11 +70,33 @@ function loadConfig(path: string): ReportConfig {
   return JSON.parse(readFileSync(path, 'utf8')) as ReportConfig;
 }
 
+/**
+ * Absolute path to the gh CLI. Avoids PATH lookup (Sonar typescript:S4036).
+ * Override with GH_PATH for non-standard installs.
+ */
+function resolveGh(): string {
+  const override = process.env.GH_PATH;
+  if (override) {
+    if (existsSync(override)) return override;
+    console.error(`Error: GH_PATH is set but not found: ${override}`);
+    process.exit(1);
+  }
+  for (const candidate of ['/usr/bin/gh', '/usr/local/bin/gh']) {
+    if (existsSync(candidate)) return candidate;
+  }
+  console.error(
+    'Error: gh CLI not found at /usr/bin/gh or /usr/local/bin/gh; set GH_PATH to its absolute path',
+  );
+  process.exit(1);
+}
+
+const GH = resolveGh();
+
 /** Run `gh api …` and return parsed JSON. Exits on failure (like set -e). */
 function ghApi<T>(args: string[], jq?: string): T {
   const cmd = ['api', ...args];
   if (jq) cmd.push('--jq', jq);
-  const r = spawnSync('gh', cmd, {
+  const r = spawnSync(GH, cmd, {
     encoding: 'utf8',
     env: process.env,
     maxBuffer: 32 * 1024 * 1024,
@@ -90,7 +112,7 @@ function ghApi<T>(args: string[], jq?: string): T {
 
 /** Paginated list: gh --paginate with a jq that emits one JSON value per line. */
 function ghApiLines<T>(path: string, jq: string): T[] {
-  const r = spawnSync('gh', ['api', '--paginate', path, '--jq', jq], {
+  const r = spawnSync(GH, ['api', '--paginate', path, '--jq', jq], {
     encoding: 'utf8',
     env: process.env,
     maxBuffer: 32 * 1024 * 1024,
