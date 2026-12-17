@@ -1,0 +1,6 @@
+{
+    "ignoreWorkflows": ["nightly-report.yaml"],
+    "workflows": {
+      "nightly.yaml": { "jira": "RHDHBUGS-4090" }
+    }
+}
