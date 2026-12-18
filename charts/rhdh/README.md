@@ -1,7 +1,7 @@
 
 # RHDH Helm Chart for OpenShift and Kubernetes
 
-![Version: 3.5.23](https://img.shields.io/badge/Version-3.5.23-informational?style=flat-square)
+![Version: 3.6.0](https://img.shields.io/badge/Version-3.6.0-informational?style=flat-square)
 ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square)
 
 A Helm chart for deploying Red Hat Developer Hub, which is a Red Hat supported version of Backstage.
@@ -36,7 +36,7 @@ For the **Generally Available** version of this chart, see:
 helm repo add bitnami https://charts.bitnami.com/bitnami
 helm repo add redhat-developer https://redhat-developer.github.io/rhdh-chart
 
-helm install my-rhdh redhat-developer/redhat-developer-hub --version 3.5.23
+helm install my-rhdh redhat-developer/redhat-developer-hub --version 3.6.0
 ```
 
 ## Introduction
@@ -193,14 +193,15 @@ Kubernetes: `>= 1.31.0-0`
 | commonLabels | Labels applied to ALL chart resources. | object | `{}` |
 | containerSecurityContext | Security context for the main RHDH container (not the Lightspeed Core sidecar or init containers). | object | `{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true,"runAsNonRoot":true,"seccompProfile":{"type":"RuntimeDefault"}}` |
 | deploymentAnnotations | Annotations for the Deployment resource (not the pod). | object | `{}` |
-| dynamicPlugins | Dynamic plugin system configuration. | object | `{"includes":["dynamic-plugins.default.yaml"],"initContainer":{"argsOverride":[],"commandOverride":[],"extraArgs":[],"extraEnv":[],"extraVolumeMounts":[],"resources":{"limits":{"cpu":"1000m","ephemeral-storage":"5Gi","memory":"2.5Gi"},"requests":{"cpu":"250m","memory":"256Mi"}},"securityContext":{}},"maxEntrySize":40000000,"plugins":[],"volume":{"emptyDir":{},"ephemeral":{"accessModes":["ReadWriteOnce"],"resources":{"requests":{"storage":"5Gi"}},"storageClassName":""},"pvc":{"claimName":""},"statefulSetPVC":{"accessModes":["ReadWriteOnce"],"resources":{"requests":{"storage":"5Gi"}},"storageClassName":""},"type":"ephemeral"}}` |
+| dynamicPlugins | Dynamic plugin system configuration. | object | `{"includes":["dynamic-plugins.default.yaml"],"initContainer":{"argsOverride":[],"commandOverride":[],"extraArgs":[],"extraEnv":[],"extraVolumeMounts":[],"image":{"digest":"","registry":"quay.io","repository":"rhdh-community/rhdh-plugin-installer","tag":"latest"},"resources":{"limits":{"cpu":"1000m","ephemeral-storage":"5Gi","memory":"2.5Gi"},"requests":{"cpu":"250m","memory":"256Mi"}},"securityContext":{}},"maxEntrySize":40000000,"plugins":[],"volume":{"emptyDir":{},"ephemeral":{"accessModes":["ReadWriteOnce"],"resources":{"requests":{"storage":"5Gi"}},"storageClassName":""},"pvc":{"claimName":""},"statefulSetPVC":{"accessModes":["ReadWriteOnce"],"resources":{"requests":{"storage":"5Gi"}},"storageClassName":""},"type":"ephemeral"}}` |
 | dynamicPlugins.includes | Array of YAML files listing dynamic plugins to include. Relative paths are resolved from the working directory of the initContainer (`/opt/app-root/src`). | list | `["dynamic-plugins.default.yaml"]` |
-| dynamicPlugins.initContainer | Configuration for the install-dynamic-plugins init container. | object | `{"argsOverride":[],"commandOverride":[],"extraArgs":[],"extraEnv":[],"extraVolumeMounts":[],"resources":{"limits":{"cpu":"1000m","ephemeral-storage":"5Gi","memory":"2.5Gi"},"requests":{"cpu":"250m","memory":"256Mi"}},"securityContext":{}}` |
+| dynamicPlugins.initContainer | Configuration for the install-dynamic-plugins init container. | object | `{"argsOverride":[],"commandOverride":[],"extraArgs":[],"extraEnv":[],"extraVolumeMounts":[],"image":{"digest":"","registry":"quay.io","repository":"rhdh-community/rhdh-plugin-installer","tag":"latest"},"resources":{"limits":{"cpu":"1000m","ephemeral-storage":"5Gi","memory":"2.5Gi"},"requests":{"cpu":"250m","memory":"256Mi"}},"securityContext":{}}` |
 | dynamicPlugins.initContainer.argsOverride | Override the default arguments. Leave empty to use the defaults. | list | `[]` |
 | dynamicPlugins.initContainer.commandOverride | Override the default command. Leave empty to use the default (./install-dynamic-plugins.sh /dynamic-plugins-root). | list | `[]` |
 | dynamicPlugins.initContainer.extraArgs | Extra arguments appended after the default arguments. Ignored when argsOverride is set. | list | `[]` |
 | dynamicPlugins.initContainer.extraEnv | Extra environment variables appended after the system env vars (NPM_CONFIG_USERCONFIG, MAX_ENTRY_SIZE, CATALOG_INDEX_IMAGE, etc.). | list | `[]` |
 | dynamicPlugins.initContainer.extraVolumeMounts | Additional volume mounts appended after the system mounts (dynamic-plugins-root, npmrc, registry-auth, npmcacache, extensions-catalog, temp). | list | `[]` |
+| dynamicPlugins.initContainer.image | Image used for the install-dynamic-plugins init container.  The default is the shared Go installer image (`quay.io/rhdh-community/rhdh-plugin-installer:latest`), the same image the Operator uses; it runs the Go installer behind the chart's unchanged `./install-dynamic-plugins.sh /dynamic-plugins-root` command. An image built from a commit containing the `install-dynamic-plugins` CLI must be published BEFORE any chart release that defaults to it ships (see the chart release notes / rhdh-operator plugin-installer README). Older builds of the image lack the CLI, so a successful pull is not enough; and because `:latest` is mutable while the init container inherits `image.pullPolicy` (default `IfNotPresent`), nodes keep an older pulled image until the next pod start with an updated reference (set `image.pullPolicy: Always` or pin a digest).  Accepts either:   - an image map `{registry, repository, tag, digest}` (digest wins over tag;     `global.imageRegistry` overrides `registry`), or   - the string `main` to reuse the exact same effective image as the     backend (`image` above, honoring `global.imageRegistry`); that image's     `./install-dynamic-plugins.sh` runs the existing TypeScript installer.     This is the image-only fallback: only the init container image changes;     the command, arguments, environment, mounts, working directory and pod     layout stay untouched and the backend is unmodified.  NOTE: local plugins, includes, CA certificates, custom tools and custom commands baked into the RHDH application image do NOT automatically carry over to the separate init image. If your setup relies on image-baked files under /opt/app-root/src, either mount them into the init container (see extraVolumeMounts / dynamicPlugins.includes) or set `image: main` to fall back to the backend image. | object | The shared Go installer image at the `latest` tag. |
 | dynamicPlugins.initContainer.resources | Resource requests and limits. | object | `{"limits":{"cpu":"1000m","ephemeral-storage":"5Gi","memory":"2.5Gi"},"requests":{"cpu":"250m","memory":"256Mi"}}` |
 | dynamicPlugins.initContainer.securityContext | Security context for the init container. | object | Same as containerSecurityContext |
 | dynamicPlugins.maxEntrySize | Maximum uncompressed size (in bytes) of a single dynamic plugin entry. | int | `40000000` |
@@ -383,6 +384,79 @@ System-required volumes, volume mounts, environment variables, init containers, 
 This means you never need to copy system defaults to add your own entries.
 
 If you need full control, the corresponding `*Override` fields (`envOverride`, `envFromOverride`, `commandOverride`, `argsOverride`) **replace** the system defaults entirely — nothing is auto-injected when an override is set.
+
+### install-dynamic-plugins init container: Go installer image and image-only fallback
+
+The chart runs an `install-dynamic-plugins` init container with the unchanged
+command `./install-dynamic-plugins.sh /dynamic-plugins-root` from the working
+directory `/opt/app-root/src`. By default that command comes from the shared
+Go installer image, `quay.io/rhdh-community/rhdh-plugin-installer:latest` —
+the same image the Operator uses (built from the `rhdh-operator`
+plugin-installer sources; an image built from a commit containing the
+`install-dynamic-plugins` CLI must be published **before** a chart release
+that defaults to it ships — see the rhdh-operator `plugin-installer/README.md`
+for the release prerequisite). The same command in the RHDH application image
+runs the existing TypeScript installer.
+
+The init image is configured with `dynamicPlugins.initContainer.image` and is
+independently deployable — command, args, env, mounts, working directory,
+security context and the rest of the pod layout are identical either way.
+
+> **Sequencing gate (chart CI and releases).** CI (`ct install` on Kind) and any
+> default deployment pull the default `rhdh-plugin-installer:latest` image directly
+> from quay.io. The chart must not be released — and its default-install CI will
+> fail — until an image built from a commit containing the `install-dynamic-plugins`
+> CLI is actually published under `:latest` from the rhdh-operator
+> `Plugin Installer CI` workflow. Older builds of the image lack the CLI, so a
+> successful image pull alone is not sufficient: a default deployment against
+> such a build fails at container start (command not found). Because `:latest`
+> is mutable and the init container inherits the backend's `image.pullPolicy`
+> (default `IfNotPresent`), nodes keep an older pulled image until the next
+> pod start with an updated reference (set `image.pullPolicy: Always` or pin a
+> digest) — see the rhdh-operator `plugin-installer/README.md`. Land the
+> operator change and let it publish first; do not mask the gate by forcing a
+> fallback image in CI.
+
+```yaml
+# Fallback: use the exact same effective image as the backend for the init
+# container, so its ./install-dynamic-plugins.sh runs the unchanged
+# TypeScript installer. Only the init container image changes; the backend is
+# unmodified.
+dynamicPlugins:
+  initContainer:
+    image: main
+```
+
+This works with `-f` values files (as above), with `helm template --set
+dynamicPlugins.initContainer.image=main`, and with `--set-string`. Helm prints
+an informational `cannot overwrite table with non table` warning when a
+scalar replaces the map-typed default, but the scalar still replaces it
+wholesale — the sentinel applies either way. An invalid sentinel (e.g.
+`--set dynamicPlugins.initContainer.image=bogus`) is rejected by values schema
+validation (`anyOf` error); arbitrary full image strings are intentionally
+not supported — use an image object. These behaviors were verified with the
+Helm version in this repository's lint workflow (v4.3.3).
+
+You can also select any image explicitly (digest wins over tag;
+`global.imageRegistry` overrides `registry`):
+
+```yaml
+dynamicPlugins:
+  initContainer:
+    image:
+      registry: quay.io
+      repository: rhdh-community/rhdh-plugin-installer
+      tag: latest
+      # digest: sha256:...  # overrides tag when set
+```
+
+**Caveat — image-baked content does not transfer.** The init image is a
+separate, minimal image. Local plugins, `dynamic-plugins.yaml` includes, CA
+certificates, custom tools and custom commands baked into the RHDH application
+image under `/opt/app-root/src` are **not** automatically available in the Go
+init image. Either mount what you need (`dynamicPlugins.initContainer.extraVolumeMounts`,
+`dynamicPlugins.includes`, CA file mounts) or set `image: main` to run the
+TypeScript installer from the backend image itself.
 
 ### Workload kind (Deployment or StatefulSet)
 

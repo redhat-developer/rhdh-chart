@@ -209,6 +209,79 @@ This means you never need to copy system defaults to add your own entries.
 
 If you need full control, the corresponding `*Override` fields (`envOverride`, `envFromOverride`, `commandOverride`, `argsOverride`) **replace** the system defaults entirely — nothing is auto-injected when an override is set.
 
+### install-dynamic-plugins init container: Go installer image and image-only fallback
+
+The chart runs an `install-dynamic-plugins` init container with the unchanged
+command `./install-dynamic-plugins.sh /dynamic-plugins-root` from the working
+directory `/opt/app-root/src`. By default that command comes from the shared
+Go installer image, `quay.io/rhdh-community/rhdh-plugin-installer:latest` —
+the same image the Operator uses (built from the `rhdh-operator`
+plugin-installer sources; an image built from a commit containing the
+`install-dynamic-plugins` CLI must be published **before** a chart release
+that defaults to it ships — see the rhdh-operator `plugin-installer/README.md`
+for the release prerequisite). The same command in the RHDH application image
+runs the existing TypeScript installer.
+
+The init image is configured with `dynamicPlugins.initContainer.image` and is
+independently deployable — command, args, env, mounts, working directory,
+security context and the rest of the pod layout are identical either way.
+
+> **Sequencing gate (chart CI and releases).** CI (`ct install` on Kind) and any
+> default deployment pull the default `rhdh-plugin-installer:latest` image directly
+> from quay.io. The chart must not be released — and its default-install CI will
+> fail — until an image built from a commit containing the `install-dynamic-plugins`
+> CLI is actually published under `:latest` from the rhdh-operator
+> `Plugin Installer CI` workflow. Older builds of the image lack the CLI, so a
+> successful image pull alone is not sufficient: a default deployment against
+> such a build fails at container start (command not found). Because `:latest`
+> is mutable and the init container inherits the backend's `image.pullPolicy`
+> (default `IfNotPresent`), nodes keep an older pulled image until the next
+> pod start with an updated reference (set `image.pullPolicy: Always` or pin a
+> digest) — see the rhdh-operator `plugin-installer/README.md`. Land the
+> operator change and let it publish first; do not mask the gate by forcing a
+> fallback image in CI.
+
+```yaml
+# Fallback: use the exact same effective image as the backend for the init
+# container, so its ./install-dynamic-plugins.sh runs the unchanged
+# TypeScript installer. Only the init container image changes; the backend is
+# unmodified.
+dynamicPlugins:
+  initContainer:
+    image: main
+```
+
+This works with `-f` values files (as above), with `helm template --set
+dynamicPlugins.initContainer.image=main`, and with `--set-string`. Helm prints
+an informational `cannot overwrite table with non table` warning when a
+scalar replaces the map-typed default, but the scalar still replaces it
+wholesale — the sentinel applies either way. An invalid sentinel (e.g.
+`--set dynamicPlugins.initContainer.image=bogus`) is rejected by values schema
+validation (`anyOf` error); arbitrary full image strings are intentionally
+not supported — use an image object. These behaviors were verified with the
+Helm version in this repository's lint workflow (v4.3.3).
+
+You can also select any image explicitly (digest wins over tag;
+`global.imageRegistry` overrides `registry`):
+
+```yaml
+dynamicPlugins:
+  initContainer:
+    image:
+      registry: quay.io
+      repository: rhdh-community/rhdh-plugin-installer
+      tag: latest
+      # digest: sha256:...  # overrides tag when set
+```
+
+**Caveat — image-baked content does not transfer.** The init image is a
+separate, minimal image. Local plugins, `dynamic-plugins.yaml` includes, CA
+certificates, custom tools and custom commands baked into the RHDH application
+image under `/opt/app-root/src` are **not** automatically available in the Go
+init image. Either mount what you need (`dynamicPlugins.initContainer.extraVolumeMounts`,
+`dynamicPlugins.includes`, CA file mounts) or set `image: main` to run the
+TypeScript installer from the backend image itself.
+
 ### Workload kind (Deployment or StatefulSet)
 
 By default, the chart creates a Kubernetes **Deployment** (`workload.kind: Deployment`). To use a **StatefulSet** instead:

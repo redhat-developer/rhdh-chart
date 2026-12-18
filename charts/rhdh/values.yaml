@@ -161,6 +161,43 @@ dynamicPlugins:
 
   # -- Configuration for the install-dynamic-plugins init container.
   initContainer:
+    # -- Image used for the install-dynamic-plugins init container.
+    #
+    # The default is the shared Go installer image
+    # (`quay.io/rhdh-community/rhdh-plugin-installer:latest`), the same image
+    # the Operator uses; it runs the Go installer behind the chart's unchanged
+    # `./install-dynamic-plugins.sh /dynamic-plugins-root` command. An image
+    # built from a commit containing the `install-dynamic-plugins` CLI must be
+    # published BEFORE any chart release that defaults to it ships (see the
+    # chart release notes / rhdh-operator plugin-installer README). Older
+    # builds of the image lack the CLI, so a successful pull is not enough;
+    # and because `:latest` is mutable while the init container inherits
+    # `image.pullPolicy` (default `IfNotPresent`), nodes keep an older pulled
+    # image until the next pod start with an updated reference (set
+    # `image.pullPolicy: Always` or pin a digest).
+    #
+    # Accepts either:
+    #   - an image map `{registry, repository, tag, digest}` (digest wins over tag;
+    #     `global.imageRegistry` overrides `registry`), or
+    #   - the string `main` to reuse the exact same effective image as the
+    #     backend (`image` above, honoring `global.imageRegistry`); that image's
+    #     `./install-dynamic-plugins.sh` runs the existing TypeScript installer.
+    #     This is the image-only fallback: only the init container image changes;
+    #     the command, arguments, environment, mounts, working directory and pod
+    #     layout stay untouched and the backend is unmodified.
+    #
+    # NOTE: local plugins, includes, CA certificates, custom tools and custom
+    # commands baked into the RHDH application image do NOT automatically carry
+    # over to the separate init image. If your setup relies on image-baked files
+    # under /opt/app-root/src, either mount them into the init container (see
+    # extraVolumeMounts / dynamicPlugins.includes) or set `image: main` to fall
+    # back to the backend image.
+    # @default -- The shared Go installer image at the `latest` tag.
+    image:
+      registry: "quay.io"
+      repository: "rhdh-community/rhdh-plugin-installer"
+      tag: "latest"
+      digest: ""
     # -- Override the default command. Leave empty to use the default (./install-dynamic-plugins.sh /dynamic-plugins-root).
     commandOverride: []
     # -- Override the default arguments. Leave empty to use the defaults.
