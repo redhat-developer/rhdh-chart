@@ -93,6 +93,39 @@ When the value is a map, global.imageRegistry is applied via the bitnami common 
 {{- end -}}
 
 {{/*
+Resolve the install-dynamic-plugins init container image. This mirrors the
+JSON schema exactly (so invalid values fail even with schema validation
+disabled): only the string "main" or an image object are accepted.
+- the string "main" resolves to the same effective image as the backend
+  (.Values.image via `rhdh.image`, honoring global.imageRegistry). This is the
+  image-only fallback to the existing TypeScript installer.
+- any other string fails the render.
+- a map is limited to the keys {registry, repository, tag, digest} (anything
+  else fails) and is rendered via common.images.image (global.imageRegistry
+  overrides registry; digest wins over tag), matching the chart's other images.
+*/}}
+{{- define "rhdh.dynamicPlugins.initContainer.image" -}}
+{{- $img := .Values.dynamicPlugins.initContainer.image -}}
+{{- if kindIs "string" $img -}}
+  {{- if eq $img "main" -}}
+    {{- include "rhdh.image" . -}}
+  {{- else -}}
+    {{- fail (printf "dynamicPlugins.initContainer.image: the string form only supports the sentinel %q; use an image object {registry, repository, tag, digest} or %q (got %q)" "main" "main" $img) -}}
+  {{- end -}}
+{{- else if kindIs "map" $img -}}
+  {{- $allowed := list "registry" "repository" "tag" "digest" -}}
+  {{- range $k, $_ := $img -}}
+    {{- if not (has $k $allowed) -}}
+      {{- fail (printf "dynamicPlugins.initContainer.image: unsupported key %q; allowed keys are registry, repository, tag, digest" $k) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- include "common.images.image" (dict "imageRoot" ($img | toYaml | fromYaml) "global" .Values.global "chart" .Chart) -}}
+{{- else -}}
+  {{- fail "dynamicPlugins.initContainer.image: expected the string \"main\" or an image object {registry, repository, tag, digest}" -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
 Merge global.imagePullSecrets and imagePullSecrets into a single imagePullSecrets block.
 */}}
 {{- define "rhdh.imagePullSecrets" -}}

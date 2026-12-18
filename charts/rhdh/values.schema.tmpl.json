@@ -802,6 +802,26 @@
                     "type": "object",
                     "additionalProperties": false,
                     "properties": {
+                        "image": {
+                            "title": "Image for the install-dynamic-plugins init container. Either the string 'main' to reuse the backend image (image-only fallback to the TypeScript installer), or an image object {registry, repository, tag, digest} (digest wins over tag; global.imageRegistry overrides registry). Defaults to the dedicated Go installer image (rhdh-helm-chart-init).",
+                            "default": { "registry": "quay.io", "repository": "rhdh-community/rhdh-helm-chart-init", "tag": "next", "digest": "" },
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "enum": ["main"]
+                                },
+                                {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "registry": { "title": "Image registry.", "type": "string", "default": "quay.io" },
+                                        "repository": { "title": "Image repository.", "type": "string", "default": "rhdh-community/rhdh-helm-chart-init" },
+                                        "tag": { "title": "Image tag.", "type": "string", "default": "next" },
+                                        "digest": { "title": "Image digest. Overrides tag when set.", "type": "string", "default": "" }
+                                    }
+                                }
+                            ]
+                        },
                         "commandOverride": {
                             "title": "Override the default command.",
                             "type": "array",

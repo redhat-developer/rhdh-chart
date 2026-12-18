@@ -298,6 +298,49 @@
                             "title": "Additional volume mounts appended after the system mounts.",
                             "type": "array"
                         },
+                        "image": {
+                            "anyOf": [
+                                {
+                                    "enum": [
+                                        "main"
+                                    ],
+                                    "type": "string"
+                                },
+                                {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "digest": {
+                                            "default": "",
+                                            "title": "Image digest. Overrides tag when set.",
+                                            "type": "string"
+                                        },
+                                        "registry": {
+                                            "default": "quay.io",
+                                            "title": "Image registry.",
+                                            "type": "string"
+                                        },
+                                        "repository": {
+                                            "default": "rhdh-community/rhdh-helm-chart-init",
+                                            "title": "Image repository.",
+                                            "type": "string"
+                                        },
+                                        "tag": {
+                                            "default": "next",
+                                            "title": "Image tag.",
+                                            "type": "string"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            ],
+                            "default": {
+                                "digest": "",
+                                "registry": "quay.io",
+                                "repository": "rhdh-community/rhdh-helm-chart-init",
+                                "tag": "next"
+                            },
+                            "title": "Image for the install-dynamic-plugins init container. Either the string 'main' to reuse the backend image (image-only fallback to the TypeScript installer), or an image object {registry, repository, tag, digest} (digest wins over tag; global.imageRegistry overrides registry). Defaults to the dedicated Go installer image (rhdh-helm-chart-init)."
+                        },
                         "resources": {
                             "title": "Resource requests and limits.",
                             "type": "object"
