@@ -320,12 +320,12 @@
                                             "type": "string"
                                         },
                                         "repository": {
-                                            "default": "rhdh-community/rhdh-helm-chart-init",
+                                            "default": "rhdh-community/rhdh-plugin-installer",
                                             "title": "Image repository.",
                                             "type": "string"
                                         },
                                         "tag": {
-                                            "default": "next",
+                                            "default": "latest",
                                             "title": "Image tag.",
                                             "type": "string"
                                         }
@@ -336,10 +336,10 @@
                             "default": {
                                 "digest": "",
                                 "registry": "quay.io",
-                                "repository": "rhdh-community/rhdh-helm-chart-init",
-                                "tag": "next"
+                                "repository": "rhdh-community/rhdh-plugin-installer",
+                                "tag": "latest"
                             },
-                            "title": "Image for the install-dynamic-plugins init container. Either the string 'main' to reuse the backend image (image-only fallback to the TypeScript installer), or an image object {registry, repository, tag, digest} (digest wins over tag; global.imageRegistry overrides registry). Defaults to the dedicated Go installer image (rhdh-helm-chart-init)."
+                            "title": "Image for the install-dynamic-plugins init container. Either the string 'main' to reuse the backend image (image-only fallback to the TypeScript installer), or an image object {registry, repository, tag, digest} (digest wins over tag; global.imageRegistry overrides registry). Defaults to the shared Go installer image (rhdh-plugin-installer)."
                         },
                         "resources": {
                             "title": "Resource requests and limits.",

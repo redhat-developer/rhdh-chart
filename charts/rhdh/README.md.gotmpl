@@ -213,24 +213,33 @@ If you need full control, the corresponding `*Override` fields (`envOverride`, `
 
 The chart runs an `install-dynamic-plugins` init container with the unchanged
 command `./install-dynamic-plugins.sh /dynamic-plugins-root` from the working
-directory `/opt/app-root/src`. By default that command comes from a dedicated
-Go installer image, `quay.io/rhdh-community/rhdh-helm-chart-init` (built from
-the `rhdh-operator` plugin-installer sources; the published image must exist
-**before** a chart release that defaults to it ships — see the rhdh-operator
-`plugin-installer/README.md` for the release prerequisite). The same command in
-the RHDH application image runs the existing TypeScript installer.
+directory `/opt/app-root/src`. By default that command comes from the shared
+Go installer image, `quay.io/rhdh-community/rhdh-plugin-installer:latest` —
+the same image the Operator uses (built from the `rhdh-operator`
+plugin-installer sources; an image built from a commit containing the
+`install-dynamic-plugins` CLI must be published **before** a chart release
+that defaults to it ships — see the rhdh-operator `plugin-installer/README.md`
+for the release prerequisite). The same command in the RHDH application image
+runs the existing TypeScript installer.
 
 The init image is configured with `dynamicPlugins.initContainer.image` and is
 independently deployable — command, args, env, mounts, working directory,
 security context and the rest of the pod layout are identical either way.
 
 > **Sequencing gate (chart CI and releases).** CI (`ct install` on Kind) and any
-> default deployment pull the default `rhdh-helm-chart-init` image directly from
-> quay.io. The chart must not be released — and its default-install CI will
-> fail with ImagePullBackOff — until `quay.io/rhdh-community/rhdh-helm-chart-init:next`
-> is actually published from the rhdh-operator `Plugin Installer CI` workflow.
-> Land the operator change and let it publish first; do not mask the gate by
-> forcing a fallback image in CI.
+> default deployment pull the default `rhdh-plugin-installer:latest` image directly
+> from quay.io. The chart must not be released — and its default-install CI will
+> fail — until an image built from a commit containing the `install-dynamic-plugins`
+> CLI is actually published under `:latest` from the rhdh-operator
+> `Plugin Installer CI` workflow. Older builds of the image lack the CLI, so a
+> successful image pull alone is not sufficient: a default deployment against
+> such a build fails at container start (command not found). Because `:latest`
+> is mutable and the init container inherits the backend's `image.pullPolicy`
+> (default `IfNotPresent`), nodes keep an older pulled image until the next
+> pod start with an updated reference (set `image.pullPolicy: Always` or pin a
+> digest) — see the rhdh-operator `plugin-installer/README.md`. Land the
+> operator change and let it publish first; do not mask the gate by forcing a
+> fallback image in CI.
 
 ```yaml
 # Fallback: use the exact same effective image as the backend for the init
@@ -260,8 +269,8 @@ dynamicPlugins:
   initContainer:
     image:
       registry: quay.io
-      repository: rhdh-community/rhdh-helm-chart-init
-      tag: next
+      repository: rhdh-community/rhdh-plugin-installer
+      tag: latest
       # digest: sha256:...  # overrides tag when set
 ```
 

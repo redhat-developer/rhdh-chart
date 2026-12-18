@@ -197,8 +197,8 @@ assert_init_image_fallback() {
 }
 
 default_init=$(render | init_image)
-assert_equals "default init image is the dedicated Go installer image" \
-  "quay.io/rhdh-community/rhdh-helm-chart-init:next" "${default_init}"
+assert_equals "default init image is the shared Go installer image" \
+  "quay.io/rhdh-community/rhdh-plugin-installer:latest" "${default_init}"
 
 assert_init_image_fallback "default values"
 assert_init_image_fallback "custom backend image" \
@@ -209,13 +209,13 @@ assert_init_image_fallback "custom backend image + global registry mirror" \
   --set global.imageRegistry=mirror.local
 assert_init_image_fallback "custom init image registry/tag/digest" \
   --set dynamicPlugins.initContainer.image.registry=mirror.example.com \
-  --set dynamicPlugins.initContainer.image.repository=rhdh/rhdh-helm-chart-init \
+  --set dynamicPlugins.initContainer.image.repository=rhdh/rhdh-plugin-installer \
   --set dynamicPlugins.initContainer.image.tag=v1 \
   --set dynamicPlugins.initContainer.image.digest=sha256:abc123
 assert_init_image_fallback "StatefulSet workload" --set workload.kind=StatefulSet
 state=$(render --set workload.kind=StatefulSet --set dynamicPlugins.volume.type=statefulSetPVC | init_image)
-assert_equals "StatefulSet default init image is the Go installer image" \
-  "quay.io/rhdh-community/rhdh-helm-chart-init:next" "${state}"
+assert_equals "StatefulSet default init image is the shared Go installer image" \
+  "quay.io/rhdh-community/rhdh-plugin-installer:latest" "${state}"
 
 echo
 if ((failures > 0)); then
