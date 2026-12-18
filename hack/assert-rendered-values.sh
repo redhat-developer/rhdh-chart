@@ -144,6 +144,79 @@ claims=$(yq ea -N '[select(.kind == "PersistentVolumeClaim"),
   | length' <<<"${out}")
 assert_equals "type=emptyDir: no PVC or ephemeral claim rendered" "0" "${claims}"
 
+echo "==> install-dynamic-plugins init container image"
+# Default must be the dedicated Go installer image; the "main" fallback must
+# reuse the exact effective backend image; the two renders must differ ONLY in
+# that one image field (checked for Deployment and StatefulSet, and for custom
+# backend registry/tag/digest).
+
+init_image() {
+  yq -N 'select(.kind == "Deployment" or .kind == "StatefulSet")
+    | .spec.template.spec.initContainers[] | select(.name == "install-dynamic-plugins") | .image'
+}
+
+# Normalize: blank the init container image, blank the derived
+# checksum/dynamic-plugins pod annotation (it is a hash OF the dynamicPlugins
+# values, so it legitimately changes when only the init image value changes),
+# and drop Secrets (they embed per-render random passwords and tokens), so two
+# renders can be diffed.
+blank_init_image() {
+  yq -N 'select(.kind != "Secret")
+    | (select(.kind == "Deployment" or .kind == "StatefulSet")
+      | .spec.template.metadata.annotations."checksum/dynamic-plugins") = "CHECKSUM-PLACEHOLDER"
+    | (select(.kind == "Deployment" or .kind == "StatefulSet")
+      | .spec.template.spec.initContainers[]
+      | select(.name == "install-dynamic-plugins") | .image) = "INIT-IMAGE-PLACEHOLDER"'
+}
+
+assert_init_image_fallback() {
+  local label=$1 default_img fallback_img
+  shift
+  local args=("$@")
+  default_img=$(render "${args[@]}" | init_image)
+  fallback_img=$(render "${args[@]}" --set-string dynamicPlugins.initContainer.image=main | init_image)
+  if [[ -z "${default_img}" || -z "${fallback_img}" ]]; then
+    fail "${label}: could not extract init container image"
+    return
+  fi
+  if [[ "${default_img}" == "${fallback_img}" ]]; then
+    fail "${label}: default and fallback init images are identical (${default_img})"
+    return
+  fi
+  local backend_img
+  backend_img=$(render "${args[@]}" --set-string dynamicPlugins.initContainer.image=main \
+    | yq -N 'select(.kind == "Deployment" or .kind == "StatefulSet")
+      | .spec.template.spec.containers[] | select(.name == "backstage-backend") | .image')
+  assert_equals "${label}: fallback init image == backend image" "${backend_img}" "${fallback_img}"
+  if diff <(render "${args[@]}" | blank_init_image) \
+          <(render "${args[@]}" --set-string dynamicPlugins.initContainer.image=main | blank_init_image) > /dev/null; then
+    pass "${label}: renders differ only in install-dynamic-plugins.image"
+  else
+    fail "${label}: renders differ by more than install-dynamic-plugins.image"
+  fi
+}
+
+default_init=$(render | init_image)
+assert_equals "default init image is the dedicated Go installer image" \
+  "quay.io/rhdh-community/rhdh-helm-chart-init:next" "${default_init}"
+
+assert_init_image_fallback "default values"
+assert_init_image_fallback "custom backend image" \
+  --set image.registry=registry.example.com --set image.repository=prod/rhdh --set image.tag=1.2.3
+assert_init_image_fallback "custom backend image with digest" \
+  --set image.registry=registry.example.com --set image.repository=prod/rhdh --set image.tag=1.2.3 --set image.digest=sha256:deadbeef
+assert_init_image_fallback "custom backend image + global registry mirror" \
+  --set global.imageRegistry=mirror.local
+assert_init_image_fallback "custom init image registry/tag/digest" \
+  --set dynamicPlugins.initContainer.image.registry=mirror.example.com \
+  --set dynamicPlugins.initContainer.image.repository=rhdh/rhdh-helm-chart-init \
+  --set dynamicPlugins.initContainer.image.tag=v1 \
+  --set dynamicPlugins.initContainer.image.digest=sha256:abc123
+assert_init_image_fallback "StatefulSet workload" --set workload.kind=StatefulSet
+state=$(render --set workload.kind=StatefulSet --set dynamicPlugins.volume.type=statefulSetPVC | init_image)
+assert_equals "StatefulSet default init image is the Go installer image" \
+  "quay.io/rhdh-community/rhdh-helm-chart-init:next" "${state}"
+
 echo
 if ((failures > 0)); then
   echo "${failures} of ${checks} rendered-values assertions failed" >&2
