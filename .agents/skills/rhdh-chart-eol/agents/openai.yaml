@@ -1,0 +1,3 @@
+interface:
+  display_name: "RHDH Chart EOL"
+  short_description: "Drop an EOL chart release branch from nightly, lightspeed sync, and Renovate"
