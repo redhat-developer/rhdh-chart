@@ -48,6 +48,16 @@
       ],
       "matchUpdateTypes": ["major"],
       "enabled": false
+    },
+    {
+      "description": "release-1.9 is end-of-life: no dependency updates",
+      "matchBaseBranches": ["release-1.9"],
+      "enabled": false
+    },
+    {
+      "description": "release-1.8 is end-of-life: no dependency updates",
+      "matchBaseBranches": ["release-1.8"],
+      "enabled": false
     }
   ]
 }

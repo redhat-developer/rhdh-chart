@@ -28,7 +28,7 @@ jobs:
       - name: Build per-branch chart matrix
         id: list
         run: |
-          branches=(main release-2.1 release-1.10 release-1.8)
+          branches=(main release-2.1 release-1.10)
           matrix='[]'
           for branch in "${branches[@]}"; do
             ref="origin/$branch"
