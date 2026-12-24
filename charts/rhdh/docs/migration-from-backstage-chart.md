@@ -247,7 +247,7 @@ extraEnvFrom:
 
 | Old path | New path | Notes |
 |----------|----------|-------|
-| `upstream.backstage.initContainers` | _(see below)_ | System init containers are no longer specified as raw arrays; configure the `install-dynamic-plugins` init container via `dynamicPlugins.initContainer.*` (resources, securityContext, command/args overrides, extra env, extra volume mounts) |
+| `upstream.backstage.initContainers` | _(see below)_ | System init containers are no longer specified as raw arrays; configure the `install-dynamic-plugins` init container via `dynamicPlugins.initContainer.*` (image — including the `main` fallback to the backend image — resources, securityContext, command/args overrides, extra env, extra volume mounts) |
 | _(none)_ | `preInitContainers` | Runs **before** system init containers |
 | _(none)_ | `extraInitContainers` | Runs **after** system init containers |
 | `upstream.backstage.extraContainers` | `extraContainers` | |

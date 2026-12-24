@@ -148,7 +148,7 @@ spec:
     {{- end }}
     # --- System init containers (hardcoded) ---
     - name: install-dynamic-plugins
-      image: {{ include "rhdh.image" . }}
+      image: {{ include "rhdh.dynamicPlugins.initContainer.image" . }}
       imagePullPolicy: {{ .Values.image.pullPolicy | quote }}
       {{- with (.Values.dynamicPlugins.initContainer.securityContext | default .Values.containerSecurityContext) }}
       securityContext:
